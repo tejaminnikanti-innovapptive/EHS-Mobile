@@ -352,7 +352,6 @@ export default function AnnotateScreen() {
         height: initW * aspectRatio,
       },
     ]);
-    setSignatureOpen(false);
     setSelectedId(id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
@@ -635,7 +634,10 @@ export default function AnnotateScreen() {
       <SignatureModal
         visible={signatureOpen}
         onCancel={() => setSignatureOpen(false)}
-        onSave={addSignature}
+        onSave={(png, w, h) => {
+          addSignature(png, w, h);
+          setSignatureOpen(false);
+        }}
       />
 
       {IS_IOS ? (

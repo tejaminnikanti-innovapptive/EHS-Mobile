@@ -9,9 +9,6 @@ import {
 import { system } from '@/src/theme/colors';
 import { typography } from '@/src/theme/typography';
 
-// Keep export-compatible type for the existing annotation model; unused internally now.
-export type SignatureStroke = { d: string };
-
 type Props = {
   visible: boolean;
   onCancel: () => void;
@@ -25,16 +22,11 @@ export function SignatureModal({ visible, onCancel, onSave }: Props) {
   const [hasDrawing, setHasDrawing] = useState(false);
   const layoutRef = useRef({ w: 0, h: CANVAS_HEIGHT });
 
-  // Reset tracked "has drawn" state each time the modal re-opens.
   useEffect(() => {
-    if (visible) {
-      setHasDrawing(false);
-      // Small delay to let the canvas mount before clearing any lingering strokes.
-      const t = setTimeout(() => {
-        pencilRef.current?.clear?.();
-      }, 50);
-      return () => clearTimeout(t);
-    }
+    if (!visible) return;
+    setHasDrawing(false);
+    const t = setTimeout(() => pencilRef.current?.clear?.(), 50);
+    return () => clearTimeout(t);
   }, [visible]);
 
   const handleClear = () => {
@@ -85,7 +77,7 @@ export function SignatureModal({ visible, onCancel, onSave }: Props) {
               };
             }}
           >
-            {HAS_PENCIL_KIT && visible ? (
+            {HAS_PENCIL_KIT ? (
               <PencilKitMarkup
                 ref={pencilRef}
                 style={StyleSheet.absoluteFill as object}
@@ -94,13 +86,14 @@ export function SignatureModal({ visible, onCancel, onSave }: Props) {
             ) : null}
             {!hasDrawing ? (
               <View style={styles.hint} pointerEvents="none">
-                <Text style={styles.hintText}>Sign here</Text>
+                <Text style={styles.hintTitle}>Sign Here</Text>
+                <Text style={styles.hintBody}>Draw with finger or Apple Pencil</Text>
               </View>
             ) : null}
           </View>
           <View style={styles.footer}>
             <Pressable onPress={handleClear} hitSlop={8} disabled={!hasDrawing}>
-              <Text style={[styles.btn, !hasDrawing && styles.btnDisabled]}>Clear</Text>
+              <Text style={[styles.clear, !hasDrawing && styles.clearDisabled]}>Clear</Text>
             </Pressable>
           </View>
         </View>
@@ -112,27 +105,35 @@ export function SignatureModal({ visible, onCancel, onSave }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     padding: 16,
   },
   card: {
     backgroundColor: system.surface.primary,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   header: {
-    height: 48,
-    paddingHorizontal: 16,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: system.greys.borderMuted,
   },
-  title: { ...typography.bodyEmphasized, color: system.text.primary },
-  btn: { ...typography.body, color: system.primaryBrand.base },
-  btnDisabled: { color: system.text.disabled },
+  title: {
+    ...typography.bodyEmphasized,
+    color: system.text.primary,
+  },
+  btn: {
+    ...typography.body,
+    color: system.primaryBrand.base,
+  },
+  btnDisabled: {
+    color: system.text.disabled,
+  },
   canvas: {
     height: CANVAS_HEIGHT,
     backgroundColor: system.surface.primary,
@@ -141,19 +142,31 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 24,
+    gap: 6,
   },
-  hintText: {
-    ...typography.body,
+  hintTitle: {
+    ...typography.title2Emphasized,
+    color: system.text.tertiary,
+  },
+  hintBody: {
+    ...typography.footnote,
     color: system.text.placeholder,
-    fontStyle: 'italic',
+    textAlign: 'center',
   },
   footer: {
     height: 48,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: system.greys.borderMuted,
+  },
+  clear: {
+    ...typography.body,
+    color: system.primaryBrand.base,
+  },
+  clearDisabled: {
+    color: system.text.disabled,
   },
 });
