@@ -1,0 +1,124 @@
+diff --git a/node_modules/react-native-pencil-kit/RNPencilKit.podspec b/node_modules/react-native-pencil-kit/RNPencilKit.podspec
+index d99bbeb..79f3de3 100644
+--- a/node_modules/react-native-pencil-kit/RNPencilKit.podspec
++++ b/node_modules/react-native-pencil-kit/RNPencilKit.podspec
+@@ -15,6 +15,7 @@ Pod::Spec.new do |s|
+   s.source       = { :git => "https://github.com/mym0404/react-native-pencil-kit.git", :tag => "#{s.version}" }
+ 
+   s.source_files = "ios/**/*.{h,m,mm}"
++  s.frameworks = "PencilKit"
+ 
+   # Use install_modules_dependencies helper to install the dependencies if React Native version >=0.71.0.
+   # See https://github.com/facebook/react-native/blob/febf6b7f33fdb4904669f99d795eba4c0f95d7bf/scripts/cocoapods/new_architecture.rb#L79.
+diff --git a/node_modules/react-native-pencil-kit/ios/RNPencilKit.mm b/node_modules/react-native-pencil-kit/ios/RNPencilKit.mm
+index 82c8b1e..e965626 100644
+--- a/node_modules/react-native-pencil-kit/ios/RNPencilKit.mm
++++ b/node_modules/react-native-pencil-kit/ios/RNPencilKit.mm
+@@ -21,6 +21,7 @@ @interface RNPencilKit () <RCTRNPencilKitViewProtocol, PKCanvasViewDelegate, PKT
+ @implementation RNPencilKit {
+   PKCanvasView* _Nonnull _view;
+   PKToolPicker* _Nullable _toolPicker;
++  UIBarButtonItem* _Nullable _accessoryItem;
+ }
+ 
+ - (instancetype)initWithFrame:(CGRect)frame {
+@@ -40,6 +41,26 @@ - (instancetype)initWithFrame:(CGRect)frame {
+   return self;
+ }
+ 
++- (void)accessoryItemTapped:(id)sender {
++  if (auto e = getEmitter(_eventEmitter)) {
++    e->onAccessoryItemTapped({});
++  }
++}
++
++- (void)applyAccessoryItemEnabled:(BOOL)enabled {
++  if (enabled) {
++    if (!_accessoryItem) {
++      _accessoryItem = [[UIBarButtonItem alloc]
++          initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
++                               target:self
++                               action:@selector(accessoryItemTapped:)];
++    }
++    _toolPicker.accessoryItem = _accessoryItem;
++  } else {
++    _toolPicker.accessoryItem = nil;
++  }
++}
++
+ - (void)dealloc {
+   [_toolPicker removeObserver:_view];
+   [_toolPicker removeObserver:self];
+@@ -72,6 +93,10 @@ - (void)updateProps:(Props::Shared const&)props oldProps:(Props::Shared const&)o
+     [_view setBackgroundColor:intToColor(next.backgroundColor)];
+   }
+ 
++  if (prev.accessoryItemEnabled ^ next.accessoryItemEnabled) {
++    [self applyAccessoryItemEnabled:next.accessoryItemEnabled];
++  }
++
+   [super updateProps:props oldProps:oldProps];
+ }
+ 
+diff --git a/node_modules/react-native-pencil-kit/src/component/PencilKit.ios.tsx b/node_modules/react-native-pencil-kit/src/component/PencilKit.ios.tsx
+index ddddb78..beffe1f 100644
+--- a/node_modules/react-native-pencil-kit/src/component/PencilKit.ios.tsx
++++ b/node_modules/react-native-pencil-kit/src/component/PencilKit.ios.tsx
+@@ -13,6 +13,7 @@ function PencilKitComponent(
+     drawingPolicy = 'default',
+     backgroundColor,
+     isOpaque = true,
++    accessoryItemEnabled = false,
+     onToolPickerFramesObscuredDidChange,
+     onToolPickerIsRulerActiveDidChange,
+     onToolPickerSelectedToolDidChange,
+@@ -21,8 +22,12 @@ function PencilKitComponent(
+     onCanvasViewDidEndUsingTool,
+     onCanvasViewDidFinishRendering,
+     onCanvasViewDrawingDidChange,
++    onAccessoryItemTapped,
+     ...rest
+-  }: PencilKitProps,
++  }: PencilKitProps & {
++    accessoryItemEnabled?: boolean;
++    onAccessoryItemTapped?: () => void;
++  },
+   ref: ForwardedRef<PencilKitRef>,
+ ) {
+   const nativeRef = useRef(null);
+@@ -96,6 +101,7 @@ function PencilKitComponent(
+         drawingPolicy,
+         backgroundColor: processColor(backgroundColor) as number,
+         isOpaque,
++        accessoryItemEnabled,
+         onToolPickerFramesObscuredDidChange,
+         onToolPickerIsRulerActiveDidChange,
+         onToolPickerSelectedToolDidChange,
+@@ -104,6 +110,7 @@ function PencilKitComponent(
+         onCanvasViewDidEndUsingTool,
+         onCanvasViewDidFinishRendering,
+         onCanvasViewDrawingDidChange,
++        onAccessoryItemTapped,
+       }}
+       {...rest}
+     />
+diff --git a/node_modules/react-native-pencil-kit/src/spec/RNPencilKitNativeComponent.ts b/node_modules/react-native-pencil-kit/src/spec/RNPencilKitNativeComponent.ts
+index d2c34f1..a848c9d 100644
+--- a/node_modules/react-native-pencil-kit/src/spec/RNPencilKitNativeComponent.ts
++++ b/node_modules/react-native-pencil-kit/src/spec/RNPencilKitNativeComponent.ts
+@@ -17,6 +17,7 @@ export interface NativeProps extends ViewProps {
+   backgroundColor: Int32;
+   drawingPolicy?: WithDefault<'default' | 'anyinput' | 'pencilonly', 'default'>;
+   isOpaque?: boolean;
++  accessoryItemEnabled?: boolean;
+ 
+   onToolPickerVisibilityDidChange?: DirectEventHandler<{}>;
+   onToolPickerIsRulerActiveDidChange?: DirectEventHandler<{}>;
+@@ -26,6 +27,7 @@ export interface NativeProps extends ViewProps {
+   onCanvasViewDidEndUsingTool?: DirectEventHandler<{}>;
+   onCanvasViewDrawingDidChange?: DirectEventHandler<{}>;
+   onCanvasViewDidFinishRendering?: DirectEventHandler<{}>;
++  onAccessoryItemTapped?: DirectEventHandler<{}>;
+ }
+ 
+ interface NativeCommands {
